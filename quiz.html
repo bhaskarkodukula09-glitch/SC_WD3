@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Quiz Game</title>
+    <style>
+        /* CSS Styles */
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: #f5f7fa;
+            color: #333;
+            line-height: 1.6;
+            padding: 20px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        .quiz-container {
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            padding: 30px;
+            margin-top: 20px;
+        }
+        
+        h1 {
+            color: #2c3e50;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .question {
+            font-size: 1.2em;
+            font-weight: 600;
+            margin-bottom: 20px;
+            color: #2c3e50;
+        }
+        
+        .options-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+        
+        @media (max-width: 600px) {
+            .options-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .option {
+            display: flex;
+            align-items: center;
+            padding: 15px;
+            background-color: #f8f9fa;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s;
+            min-height: 60px;
+        }
+        
+        .option:hover {
+            background-color: #e9ecef;
+        }
+        
+        .option.selected {
+            background-color: #3498db;
+            color: white;
+            border-color: #2980b9;
+        }
+        
+        .option.selected .option-letter {
+            background-color: white;
+            color: #3498db;
+        }
+        
+        .option-letter {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 24px;
+            height: 24px;
+            background-color: #e9ecef;
+            border-radius: 50%;
+            margin-right: 12px;
+            font-weight: bold;
+            font-size: 0.9em;
+            flex-shrink: 0;
+        }
+        
+        .option-text {
+            flex-grow: 1;
+        }
+        
+        .fill-in-blank {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 1em;
+            margin-bottom: 20px;
+        }
+        
+        .btn-container {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 20px;
+        }
+        
+        .btn {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1em;
+            transition: background-color 0.3s;
+        }
+        
+        .btn:hover {
+            background-color: #2980b9;
+        }
+        
+        .btn:disabled {
+            background-color: #bdc3c7;
+            cursor: not-allowed;
+        }
+        
+        .progress {
+            margin-bottom: 20px;
+            font-weight: 600;
+            color: #7f8c8d;
+        }
+        
+        .results {
+            text-align: center;
+            padding: 20px;
+            display: none;
+        }
+        
+        .score {
+            font-size: 2em;
+            font-weight: bold;
+            color: #2ecc71;
+            margin: 20px 0;
+        }
+        
+        .feedback {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 5px;
+            background-color: #f8f9fa;
+            text-align: left;
+        }
+        
+        .correct {
+            color: #2ecc71;
+        }
+        
+        .incorrect {
+            color: #e74c3c;
+        }
+        
+        .question-type {
+            font-size: 0.8em;
+            color: #7f8c8d;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            font-weight: bold;
+        }
+        
+        .correct-answer {
+            background-color: #d4edda !important;
+            border-color: #c3e6cb !important;
+        }
+        
+        .incorrect-answer {
+            background-color: #f8d7da !important;
+            border-color: #f5c6cb !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="quiz-container">
+        <h1>Interactive Quiz Game</h1>
+        
+        <div id="progress" class="progress">Question 1 of 5</div>
+        
+        <div id="question-container">
+            <div id="question-type" class="question-type">Multiple Choice</div>
+            <div id="question" class="question"></div>
+            <div id="options" class="options-grid"></div>
+            <input type="text" id="fill-blank" class="fill-in-blank" style="display: none;" placeholder="Type your answer here...">
+            <div class="btn-container">
+                <button id="submit-btn" class="btn" disabled>Submit</button>
+                <button id="next-btn" class="btn" style="display: none;">Next Question</button>
+            </div>
+        </div>
+        
+        <div id="results" class="results">
+            <h2>Quiz Completed!</h2>
+            <div class="score">Your Score: <span id="final-score">0</span>/<span id="total-questions">0</span></div>
+            <div id="feedback"></div>
+            <button id="restart-btn" class="btn">Restart Quiz</button>
+        </div>
+    </div>
+
+    <script>
+        // Quiz Data
+        const quizData = [
+            {
+                type: "single",
+                question: "What is the capital of France?",
+                options: ["London", "Paris", "Berlin", "Madrid"],
+                answer: "Paris"
+            },
+            {
+                type: "multi",
+                question: "Which of these are programming languages? (Select all that apply)",
+                options: ["HTML", "Python", "CSS", "JavaScript"],
+                answer: ["Python", "JavaScript"]
+            },
+            {
+                type: "fill",
+                question: "The process of finding and fixing bugs in code is called _____.",
+                answer: "debugging"
+            },
+            {
+                type: "single",
+                question: "Which of these is not a JavaScript framework?",
+                options: ["React", "Angular", "Laravel", "Vue"],
+                answer: "Laravel"
+            },
+            {
+                type: "multi",
+                question: "Which of these are primary colors? (Select all that apply)",
+                options: ["Red", "Green", "Blue", "Yellow"],
+                answer: ["Red", "Blue", "Yellow"]
+            }
+        ];
+
+        // DOM Elements
+        const questionContainer = document.getElementById('question-container');
+        const resultsContainer = document.getElementById('results');
+        const questionElement = document.getElementById('question');
+        const optionsElement = document.getElementById('options');
+        const fillBlankElement = document.getElementById('fill-blank');
+        const submitBtn = document.getElementById('submit-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const restartBtn = document.getElementById('restart-btn');
+        const progressElement = document.getElementById('progress');
+        const finalScoreElement = document.getElementById('final-score');
+        const totalQuestionsElement = document.getElementById('total-questions');
+        const feedbackElement = document.getElementById('feedback');
+        const questionTypeElement = document.getElementById('question-type');
+
+        // Quiz State
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let userAnswers = [];
+
+        // Initialize Quiz
+        function startQuiz() {
+            currentQuestionIndex = 0;
+            score = 0;
+            userAnswers = [];
+            showQuestion();
+        }
+
+        // Display Current Question
+        function showQuestion() {
+            const currentQuestion = quizData[currentQuestionIndex];
+            const questionNumber = currentQuestionIndex + 1;
+            
+            // Update progress
+            progressElement.textContent = `Question ${questionNumber} of ${quizData.length}`;
+            
+            // Set question type indicator
+            questionTypeElement.textContent = 
+                currentQuestion.type === 'single' ? 'Multiple Choice' : 
+                currentQuestion.type === 'multi' ? 'Multiple Select' : 'Fill in the Blank';
+            
+            // Display question
+            questionElement.textContent = currentQuestion.question;
+            
+            // Clear previous options
+            optionsElement.innerHTML = '';
+            fillBlankElement.style.display = 'none';
+            fillBlankElement.value = '';
+            
+            // Handle different question types
+            if (currentQuestion.type === 'single' || currentQuestion.type === 'multi') {
+                const letters = ['A', 'B', 'C', 'D'];
+                currentQuestion.options.forEach((option, index) => {
+                    const optionElement = document.createElement('div');
+                    optionElement.classList.add('option');
+                    optionElement.innerHTML = `
+                        <span class="option-letter">${letters[index]}</span>
+                        <span class="option-text">${option}</span>
+                    `;
+                    optionElement.addEventListener('click', () => selectOption(option, optionElement));
+                    optionsElement.appendChild(optionElement);
+                });
+            } else {
+                fillBlankElement.style.display = 'block';
+                fillBlankElement.addEventListener('input', () => {
+                    submitBtn.disabled = fillBlankElement.value.trim() === '';
+                });
+            }
+            
+            // Reset button states
+            submitBtn.style.display = 'block';
+            submitBtn.disabled = true;
+            nextBtn.style.display = 'none';
+        }
+
+        // Handle option selection
+        function selectOption(selectedOption, optionElement) {
+            const currentQuestion = quizData[currentQuestionIndex];
+            
+            if (currentQuestion.type === 'single') {
+                // Deselect all options
+                document.querySelectorAll('.option').forEach(opt => {
+                    opt.classList.remove('selected');
+                });
+                
+                // Select clicked option
+                optionElement.classList.add('selected');
+                submitBtn.disabled = false;
+            } else if (currentQuestion.type === 'multi') {
+                // Toggle selection
+                optionElement.classList.toggle('selected');
+                
+                // Enable submit if at least one option is selected
+                const selectedOptions = document.querySelectorAll('.option.selected');
+                submitBtn.disabled = selectedOptions.length === 0;
+            }
+        }
+
+        // Submit answer
+        function submitAnswer() {
+            const currentQuestion = quizData[currentQuestionIndex];
+            let isCorrect = false;
+            let userAnswer;
+            
+            if (currentQuestion.type === 'single') {
+                const selectedOption = document.querySelector('.option.selected');
+                if (!selectedOption) return;
+                
+                userAnswer = selectedOption.querySelector('.option-text').textContent;
+                isCorrect = userAnswer === currentQuestion.answer;
+            } else if (currentQuestion.type === 'multi') {
+                const selectedOptions = document.querySelectorAll('.option.selected');
+                userAnswer = Array.from(selectedOptions).map(opt => opt.querySelector('.option-text').textContent);
+                isCorrect = 
+                    userAnswer.length === currentQuestion.answer.length &&
+                    userAnswer.every(ans => currentQuestion.answer.includes(ans));
+            } else {
+                userAnswer = fillBlankElement.value.trim().toLowerCase();
+                isCorrect = userAnswer === currentQuestion.answer.toLowerCase();
+            }
+            
+            // Store user answer and correctness
+            userAnswers.push({
+                question: currentQuestion.question,
+                userAnswer: userAnswer,
+                correctAnswer: currentQuestion.answer,
+                isCorrect: isCorrect
+            });
+            
+            // Update score if correct
+            if (isCorrect) {
+                score++;
+            }
+            
+            // Show correct/incorrect answers
+            if (currentQuestion.type === 'single' || currentQuestion.type === 'multi') {
+                document.querySelectorAll('.option').forEach(opt => {
+                    const optionText = opt.querySelector('.option-text').textContent;
+                    opt.style.pointerEvents = 'none';
+                    
+                    if (Array.isArray(currentQuestion.answer)) {
+                        if (currentQuestion.answer.includes(optionText)) {
+                            opt.classList.add('correct-answer');
+                        } else if (opt.classList.contains('selected')) {
+                            opt.classList.add('incorrect-answer');
+                        }
+                    } else {
+                        if (optionText === currentQuestion.answer) {
+                            opt.classList.add('correct-answer');
+                        } else if (opt.classList.contains('selected')) {
+                            opt.classList.add('incorrect-answer');
+                        }
+                    }
+                });
+            }
+            
+            // Show next button
+            submitBtn.style.display = 'none';
+            nextBtn.style.display = 'block';
+        }
+
+        // Show next question or results
+        function nextQuestion() {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < quizData.length) {
+                showQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        // Display final results
+        function showResults() {
+            questionContainer.style.display = 'none';
+            resultsContainer.style.display = 'block';
+            
+            finalScoreElement.textContent = score;
+            totalQuestionsElement.textContent = quizData.length;
+            
+            // Generate feedback
+            let feedbackHTML = '<h3>Question Review:</h3>';
+            userAnswers.forEach((answer, index) => {
+                feedbackHTML += `
+                    <div class="feedback ${answer.isCorrect ? 'correct' : 'incorrect'}">
+                        <p><strong>Question ${index + 1}:</strong> ${answer.question}</p>
+                        <p>Your answer: ${Array.isArray(answer.userAnswer) 
+                            ? answer.userAnswer.join(', ') 
+                            : answer.userAnswer}</p>
+                        ${!answer.isCorrect ? 
+                            `<p>Correct answer: ${Array.isArray(answer.correctAnswer) 
+                                ? answer.correctAnswer.join(', ') 
+                                : answer.correctAnswer}</p>` 
+                            : ''}
+                    </div>
+                `;
+            });
+            
+            feedbackElement.innerHTML = feedbackHTML;
+        }
+
+        // Event Listeners
+        submitBtn.addEventListener('click', submitAnswer);
+        nextBtn.addEventListener('click', nextQuestion);
+        restartBtn.addEventListener('click', () => {
+            resultsContainer.style.display = 'none';
+            questionContainer.style.display = 'block';
+            startQuiz();
+        });
+
+        // Start the quiz
+        startQuiz();
+    </script>
+</body>
+</html>
